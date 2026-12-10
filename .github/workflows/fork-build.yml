@@ -1,0 +1,66 @@
+name: Fork Build
+
+# Builds an unsigned Notchi.app for local use on this fork. Upstream's release
+# workflow signs and notarizes with the maintainer's Developer ID; this one
+# deliberately doesn't, so the app is ad-hoc signed on the machine that runs it.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - session-titles-and-waiting-highlight
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Show Xcode version
+        run: |
+          echo "DEVELOPER_DIR=$DEVELOPER_DIR"
+          xcodebuild -version
+
+      - name: Cache Swift packages
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/DerivedData/SourcePackages
+          key: spm-fork-${{ hashFiles('notchi/notchi.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+
+      - name: Resolve SPM dependencies
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project notchi/notchi.xcodeproj \
+            -scheme notchi
+
+      - name: Build unsigned app
+        run: |
+          xcodebuild build \
+            -project notchi/notchi.xcodeproj \
+            -scheme notchi \
+            -configuration Release \
+            -destination "platform=macOS" \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY=""
+
+      - name: Package app
+        run: |
+          APP="$RUNNER_TEMP/DerivedData/Build/Products/Release/notchi.app"
+          test -d "$APP"
+          ditto -c -k --keepParent "$APP" "$RUNNER_TEMP/notchi-fork.zip"
+
+      - name: Upload app
+        uses: actions/upload-artifact@v7
+        with:
+          name: notchi-fork
+          path: ${{ runner.temp }}/notchi-fork.zip
+          retention-days: 30

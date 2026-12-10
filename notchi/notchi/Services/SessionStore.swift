@@ -438,10 +438,12 @@ final class SessionStore {
 
     func displayTitle(for session: SessionData) -> String {
         let label = displaySessionLabel(for: session)
-        if let detail = session.codexTitle ?? session.lastUserPrompt {
-            return "\(label) - \(detail.truncatedForPrompt())"
+        // A provider-given name already says what the session is about; the prompt only adds noise.
+        guard session.providerSessionName == nil,
+              let detail = session.codexTitle ?? session.lastUserPrompt else {
+            return label
         }
-        return label
+        return "\(label) - \(detail.truncatedForPrompt())"
     }
 
     private func getOrCreateSession(

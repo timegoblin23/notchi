@@ -1,8 +1,10 @@
 import Foundation
 
 enum ClaudeSessionNameReader {
-    // `claude -n` leaves nameSource unset, so skip generated sources instead of requiring "user".
-    private nonisolated static let generatedNameSources: Set<String> = ["derived", "auto", "collision"]
+    // Claude names every session: "auto" titles are the ones its resume picker shows, so they're
+    // worth surfacing. "derived" and "collision" are folder-slug placeholders ("poelanoselema-eb"),
+    // so skip those. `claude -n` leaves nameSource unset, hence a denylist rather than "user" only.
+    private nonisolated static let ignoredNameSources: Set<String> = ["derived", "collision"]
 
     /// Reads from the session's own config directory, or the default one when it's unknown.
     nonisolated static func name(forProcessId processId: Int, sessionId: String, in configDirectory: URL?) -> String? {
@@ -51,7 +53,7 @@ enum ClaudeSessionNameReader {
     }
 
     private nonisolated static func userSetName(in json: [String: Any]) -> String? {
-        guard !generatedNameSources.contains(json["nameSource"] as? String ?? "") else { return nil }
+        guard !ignoredNameSources.contains(json["nameSource"] as? String ?? "") else { return nil }
         return json["name"] as? String
     }
 }
