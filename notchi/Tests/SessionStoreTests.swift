@@ -1212,7 +1212,8 @@ final class SessionStoreTests: XCTestCase {
         let named = await waitUntil(timeout: 1) { session.claudeSessionName != nil }
         XCTAssertTrue(named)
         XCTAssertEqual(store.displaySessionLabel(for: session), "tally-domain-audit")
-        XCTAssertEqual(store.displayTitle(for: session), "tally-domain-audit - check the audit")
+        // The name is the title: appending the prompt would only truncate it.
+        XCTAssertEqual(store.displayTitle(for: session), "tally-domain-audit")
     }
 
     // A session already running when Notchi launches reports its process id only on its next prompt.

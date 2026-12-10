@@ -15,8 +15,10 @@ permissions:
 
 jobs:
   test:
-    # Intel image: the arm64 pool was cancelling this job for lack of capacity.
-    runs-on: macos-15-intel
+    # Same arm64 image upstream tests on. The test job is the long one, so it
+    # waits for capacity; macos-15-intel ran, but its renderer fails an
+    # image-opacity assertion that passes on arm64.
+    runs-on: macos-26
     timeout-minutes: 30
     env:
       DEVELOPER_DIR: /Applications/Xcode_26.3.app/Contents/Developer
@@ -38,6 +40,13 @@ jobs:
 
       - name: Build and test
         run: ./scripts/test.sh all
+
+      - name: Upload test result bundle
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: TestResults
+          path: build/test/TestResults.xcresult
 
   build:
     runs-on: macos-15
