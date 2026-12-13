@@ -11,6 +11,10 @@ enum LaunchIridescentGlowTiming {
     private static let fadeInEnd = fadeInDuration / totalDuration
     private static let holdEnd = (fadeInDuration + holdDuration) / totalDuration
 
+    /// A point inside the hold plateau, where the glow burns at full brightness.
+    /// Used to keep it on for as long as work is running instead of fading out.
+    static let steadyProgress = (fadeInEnd + holdEnd) / 2
+
     static func duration(reduceMotion: Bool) -> Double {
         reduceMotion ? reducedMotionDuration : totalDuration
     }

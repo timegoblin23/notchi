@@ -14,6 +14,14 @@ final class LaunchIridescentGlowTests: XCTestCase {
         )
     }
 
+    func testSteadyProgressHoldsFullBrightness() {
+        XCTAssertEqual(
+            LaunchIridescentGlowTiming.opacity(for: LaunchIridescentGlowTiming.steadyProgress),
+            1,
+            accuracy: 0.001
+        )
+    }
+
     func testLaunchGlowFadeOutUsesSingleSmoothCurve() {
         let fadeMidpoint = (
             LaunchIridescentGlowTiming.fadeInDuration

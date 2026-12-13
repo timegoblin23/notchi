@@ -106,6 +106,23 @@ struct NotchContentView: View {
         sessionStore.effectiveSession
     }
 
+    /// A Claude session in the middle of a turn. The notch keeps its iridescent glow on
+    /// for as long as one is running, instead of only during the launch bloom.
+    private var hasRunningClaudeTask: Bool {
+        sessionStore.sortedSessions.contains { $0.provider == .claude && $0.isProcessing }
+    }
+
+    private func glow(progress: Double) -> some View {
+        LaunchIridescentGlow(
+            progress: progress,
+            topCornerRadius: topCornerRadius,
+            bottomCornerRadius: bottomCornerRadius,
+            systemNotchPath: panelManager.systemNotchPath,
+            reduceMotion: accessibilityReduceMotion
+        )
+        .padding(-LaunchIridescentGlow.bleed)
+    }
+
     static func panelMode(showGrassIsland: Bool, isActivityCollapsed: Bool) -> ExpandedPanelMode {
         if !showGrassIsland { return .compact }
         return isActivityCollapsed ? .islandOnly : .full
@@ -513,17 +530,16 @@ struct NotchContentView: View {
         }
         .clipShape(notchClipShape)
         .overlay {
-            if !isExpanded && launchGlowVisible {
-                LaunchIridescentGlow(
-                    progress: launchGlowProgress,
-                    topCornerRadius: topCornerRadius,
-                    bottomCornerRadius: bottomCornerRadius,
-                    systemNotchPath: panelManager.systemNotchPath,
-                    reduceMotion: accessibilityReduceMotion
-                )
-                .padding(-LaunchIridescentGlow.bleed)
+            if !isExpanded {
+                if hasRunningClaudeTask {
+                    glow(progress: LaunchIridescentGlowTiming.steadyProgress)
+                        .transition(.opacity)
+                } else if launchGlowVisible {
+                    glow(progress: launchGlowProgress)
+                }
             }
         }
+        .animation(.easeInOut(duration: 0.5), value: hasRunningClaudeTask)
         .shadow(
             color: isExpanded
                 ? .black.opacity(0.7)
